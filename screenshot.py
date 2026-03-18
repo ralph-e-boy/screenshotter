@@ -2,21 +2,44 @@
 """
 Screenshot tool for capturing web pages via Playwright/Chromium.
 
-Usage:
+CLI usage:
     python screenshot.py <url> <output_path> [--width 1280] [--height 900] [--wait 3]
 
-Examples:
-    python screenshot.py http://localhost:8501 screenshots/before.png
-    python screenshot.py http://localhost:8501 screenshots/after.png --wait 5
-    python screenshot.py http://localhost:8501 screenshots/full.png --full-page
+Streamlit usage:
+    streamlit run screenshot.py
 """
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
+
+
+def sanitize_url(url: str) -> str:
+    """Validate and sanitize a URL. Rejects non-http(s) schemes and unicode tricks."""
+    url = url.strip()
+
+    # Reject any non-ASCII characters (blocks unicode homograph / smuggling attacks)
+    if not url.isascii():
+        raise ValueError(f"URL contains non-ASCII characters: {url!r}")
+
+    # Reject control characters
+    if re.search(r"[\x00-\x1f\x7f]", url):
+        raise ValueError(f"URL contains control characters: {url!r}")
+
+    parsed = urlparse(url)
+
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"URL scheme must be http or https, got: {parsed.scheme!r}")
+
+    if not parsed.hostname:
+        raise ValueError(f"URL has no hostname: {url!r}")
+
+    return url
 
 
 def take_screenshot(
@@ -27,6 +50,7 @@ def take_screenshot(
     wait: float = 3.0,
     full_page: bool = False,
 ):
+    url = sanitize_url(url)
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -43,7 +67,40 @@ def take_screenshot(
     return str(output)
 
 
-if __name__ == "__main__":
+def _streamlit_ui():
+    """Streamlit frontend for the screenshot tool."""
+    import streamlit as st
+
+    st.set_page_config(page_title="Screenshotter", page_icon="📸")
+    st.title("📸 Screenshotter")
+    st.caption("Enter a URL to capture a screenshot")
+
+    url = st.text_input("URL", placeholder="http://localhost:8501")
+    col1, col2, col3 = st.columns(3)
+    width = col1.number_input("Width", value=1280, min_value=320, max_value=3840)
+    height = col2.number_input("Height", value=900, min_value=240, max_value=2160)
+    wait = col3.number_input("Wait (sec)", value=3.0, min_value=0.0, max_value=30.0, step=0.5)
+    full_page = st.checkbox("Full page")
+
+    if st.button("Capture", type="primary") and url:
+        try:
+            clean_url = sanitize_url(url)
+        except ValueError as e:
+            st.error(str(e))
+            return
+
+        with st.spinner("Capturing..."):
+            output_path = f"screenshots/capture_{int(time.time())}.png"
+            take_screenshot(clean_url, output_path, int(width), int(height), wait, full_page)
+
+        st.success(f"Saved to `{output_path}`")
+        st.image(output_path)
+
+
+# Detect if we're running under Streamlit or as a CLI script
+if "streamlit" in sys.modules and hasattr(sys.modules["streamlit"], "runtime"):
+    _streamlit_ui()
+elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Screenshot a web page")
     parser.add_argument("url", help="URL to capture")
     parser.add_argument("output", help="Output image path")

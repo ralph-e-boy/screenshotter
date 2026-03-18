@@ -1,21 +1,10 @@
 # Screenshotter
 
-A visual verification toolkit for AI-assisted UI development. Lets Claude (or any AI coding agent) **see** what a web app looks like before and after a change, closing the feedback loop on visual/UX work that can't be verified by code inspection alone.
+Playwright-based screenshot tool that lets AI coding agents **see** web apps. Take before/after screenshots of UI changes so the agent can visually verify its own work without human eyeballs.
 
-## Problem
-
-AI coding assistants can verify logic through tests and compilation, but UI changes — layout, colors, sizing, widget placement — are inherently visual. Without seeing the result, the agent is flying blind and the human has to manually verify every visual tweak.
-
-## Solution
-
-A lightweight Playwright-based screenshot tool that an AI agent can call as part of its edit cycle:
-
-1. **Screenshot before** the change
-2. **Make the edit**
-3. **Screenshot after** the change
-4. **Compare** the two images visually
-
-This creates a self-verifying loop (the "Ralph Loop") where the agent can confirm its own UI work.
+```
+screenshot before → make edit → screenshot after → agent compares
+```
 
 ## Setup
 
@@ -51,6 +40,14 @@ python screenshot.py http://localhost:8501 output.png --full-page --width 1440 -
 | `--wait` | 3.0 | Seconds to wait after page load (for JS rendering) |
 | `--full-page` | off | Capture the full scrollable page, not just the viewport |
 
+### Web UI
+
+```bash
+streamlit run screenshot.py
+```
+
+Opens a browser with a URL input, viewport controls, and a capture button. Screenshots display inline and save to `screenshots/`.
+
 ### As a Python module
 
 ```python
@@ -58,6 +55,14 @@ from screenshot import take_screenshot
 
 take_screenshot("http://localhost:8501", "screenshots/home.png", full_page=True, wait=4.0)
 ```
+
+### URL Sanitization
+
+All URLs (CLI, web UI, and module) are validated before use:
+- Must be `http` or `https` scheme
+- Must have a valid hostname
+- Non-ASCII characters are rejected (blocks unicode homograph attacks)
+- Control characters are rejected
 
 ### The Ralph Loop (AI agent workflow)
 
