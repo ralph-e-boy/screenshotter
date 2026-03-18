@@ -91,9 +91,37 @@ This is the intended use case — an AI agent running a before/after visual chec
  └─────────────┘
 ```
 
+## Example: The Ralph Loop in Action
+
+Here's a real example from this repo. The task: make the "Solar System HQ" headline smaller by 8pt and the subtitle larger by 8pt.
+
+### Before
+
+![Before — large title, small subtitle](screenshots/before.png)
+
+The title uses Streamlit's default `st.title` (~32px) and the subtitle uses `st.caption` (~13px).
+
+### The Edit
+
+```python
+# Before
+st.title("🪐 Solar System HQ")
+st.caption("A totally canned, zero-network-calls tour of our cosmic neighborhood")
+
+# After
+st.markdown('<h1 style="font-size: 24px;">🪐 Solar System HQ</h1>', unsafe_allow_html=True)
+st.markdown('<p style="font-size: 21px; color: gray;">A totally canned, ...</p>', unsafe_allow_html=True)
+```
+
+### After
+
+![After — smaller title, larger subtitle](screenshots/after.png)
+
+The agent captured both screenshots, read them as images, and confirmed the sizing change landed correctly — no human verification needed.
+
 ## Demo App
 
-`app.py` is a sample Streamlit dashboard (Solar System HQ) included for testing the screenshot workflow. It uses hardcoded data and requires no network calls.
+`app.py` is the sample Streamlit dashboard (Solar System HQ) used in the example above. It uses hardcoded data and requires no network calls.
 
 ```bash
 streamlit run app.py --server.port 8503 --server.headless true
